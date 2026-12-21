@@ -1,0 +1,13 @@
+{
+  "title": "engaging-data's default: 40-year-old man, $1M, $40k a year, 80/18/2",
+  "start_year": 2026,
+  "years": 50,
+  "people": [{"label": "You", "sex": "male", "age": 40}],
+  "start_balance": 1000000,
+  "spending": 40000,
+  "allocation": {"stocks": 0.80, "bonds": 0.18, "cash": 0.02},
+  "fees": 0.003,
+  "returns": {"model": "historical"},
+  "mortality": {"table": "ssa-period"},
+  "note": "Historical cycles since 1871 (Shiller), SSA period life table. Real dollars."
+}

@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+*.egg-info/
+build/
+dist/
+out/
+# Fetched and converted public data (docs/data.md). Never committed.
+data/
+# Personal scenario files never live here: they stay with the caller.
+private/
+.claude/session-logs/
+.claude/settings.local.json
+.venv/
+.DS_Store

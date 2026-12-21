@@ -1,0 +1,20 @@
+{
+  "title": "An invented couple: 67 and 64, $1.5M, spending $72k a year after tax",
+  "start_year": 2030,
+  "years": 35,
+  "people": [
+    {"label": "Alex", "sex": "male", "age": 67},
+    {"label": "Sam", "sex": "female", "age": 64}
+  ],
+  "start_balance": 1500000,
+  "spending": 72000,
+  "tax_rate": 0.12,
+  "cash_flows": [-30000, -30000, -30000, -30000, -30000, -30000, -30000, -30000, -30000, -30000,
+                 -30000, -30000, -30000, -30000, -30000, -30000, -30000, -30000, -30000, -30000,
+                 -30000, -30000, -30000, -30000, -30000, -30000, -30000, -30000, -30000, -30000,
+                 -30000, -30000, -30000, -30000, -30000],
+  "allocation": {"stocks": 0.6, "bonds": 0.35, "cash": 0.05},
+  "returns": {"model": "lognormal", "mean": 0.04, "stdev": 0.10, "paths": 5000, "seed": 7},
+  "mortality": {"table": "ssa-period"},
+  "note": "Invented figures. $30k a year of pension income, a 4% real mean return with 10% volatility, SSA period life table. Real dollars."
+}
