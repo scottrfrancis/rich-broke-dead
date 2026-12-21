@@ -188,3 +188,26 @@ def test_the_wedge_table_carries_broke_or_dead_for_each_year(tmp_path):
     rows = list(csv.DictReader(open(tmp_path / "couple-wedges.csv")))
     assert {"both_dead", "widowed", "broke", "broke_or_dead", "money_run_out",
             "anyone_dead"} <= set(rows[0])
+
+
+def test_the_command_line_writes_the_percentile_at_each_band_edge(tmp_path):
+    path = tmp_path / "couple.json"
+    path.write_text(json.dumps(base(years=5, spending=70_000)))
+    main(["run", str(path), "--out-dir", str(tmp_path)])
+    rows = list(csv.DictReader(open(tmp_path / "couple-bands.csv")))
+    assert list(rows[0]) == ["year", "p_at_zero", "p_at_start", "p_at_2x", "p_at_5x"]
+    for row in rows:
+        edges = [float(row[k]) for k in ("p_at_zero", "p_at_start", "p_at_2x", "p_at_5x")]
+        assert edges == sorted(edges) and 0 <= edges[0] and edges[-1] <= 100
+
+
+def test_band_edges_from_a_table_fall_where_its_cuts_say(tmp_path):
+    folder = tmp_path / "run"
+    folder.mkdir()
+    table = write_table(folder, TABLE_ROWS)
+    path = folder / "planner.json"
+    path.write_text(json.dumps(table_scenario(table.name)))
+    main(["run", str(path), "--out-dir", str(folder)])
+    rows = {r["year"]: r for r in csv.DictReader(open(folder / "planner-bands.csv"))}
+    assert float(rows["2032"]["p_at_zero"]) == pytest.approx(15.0)    # -200 at p10, 400 at p25
+    assert float(rows["2032"]["p_at_start"]) == pytest.approx(50.0)   # the start is 1000, the p50

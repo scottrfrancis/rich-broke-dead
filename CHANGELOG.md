@@ -10,6 +10,7 @@
 - A survivor setting: after a first death, spending falls to a share of the couple's, less any
   income lost (`--survivor-spending`).
 - Gridlines at each quarter; dead is dark grey.
+- `<name>-bands.csv`: the percentile at each balance band's edge, year by year, for the money alone.
 
 ## 0.1.0 (2026-12-21)
 

@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from .markets import Allocation, HistoricalCycles, Lognormal, load_shiller
-from .money import PathsMoney, TableMoney, broke_curve
+from .money import PathsMoney, TableMoney, band_edges, broke_curve
 from .mortality import LifeTable
 from .planner import implied_draws, percentile_crossing
 from .simulate import balance_path, success_rate, yearly_draws
@@ -41,6 +41,7 @@ class Result:
     broke_or_dead: list[float] = field(default_factory=list)
     money_run_out: list[float] = field(default_factory=list)
     anyone_dead: list[float] = field(default_factory=list)
+    band_edges: list[list[float]] = field(default_factory=list)
     thresholds: dict = field(default_factory=dict)
     death_vs_broke: dict = field(default_factory=dict)
     survivor: dict | None = None
@@ -192,6 +193,7 @@ def run_scenario(scenario: dict) -> Result:
         broke_or_dead=curve,
         money_run_out=run_out,
         anyone_dead=dead,
+        band_edges=[band_edges(money, i, floor=run_out[i]) for i in range(n)],
         thresholds=threshold_years(curve, years, scenario.get("thresholds", DEFAULT_THRESHOLDS)),
         death_vs_broke=death_leads_broke(dead, run_out, years),
         survivor=survivor,

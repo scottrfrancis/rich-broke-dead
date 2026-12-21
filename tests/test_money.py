@@ -4,7 +4,7 @@ import random
 
 import pytest
 
-from rbd.money import BANDS, PathsMoney, TableMoney, band_shares_at, broke_curve
+from rbd.money import BANDS, PathsMoney, TableMoney, band_edges, band_shares_at, broke_curve
 
 
 # --- simulated paths ------------------------------------------------------------
@@ -102,3 +102,8 @@ def test_a_table_gives_the_year_a_percentile_goes_under_and_stays():
     assert money.crossing(0.10) == 2033
     assert money.crossing(0.90) is None
     assert money.crossing(0.25) is None          # no such cut in the table
+
+
+def test_band_edges_give_the_share_below_each_balance_threshold():
+    money = PathsMoney([[-1.0], [5.0], [15.0], [25.0], [60.0]], start=10.0)
+    assert band_edges(money, 0) == pytest.approx([0.2, 0.4, 0.6, 0.8])

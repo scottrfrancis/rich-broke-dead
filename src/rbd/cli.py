@@ -54,6 +54,13 @@ def _write(result, scenario: dict, out_dir: Path, name: str) -> None:
                         f"{result.broke_or_dead[i]:.4f}", f"{result.money_run_out[i]:.4f}",
                         f"{result.anyone_dead[i]:.4f}"])
 
+    # Money alone, before any deaths: the percentile at each band edge.
+    with open(out_dir / f"{name}-bands.csv", "w", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["year", "p_at_zero", "p_at_start", "p_at_2x", "p_at_5x"])
+        for year, edges in zip(result.years, result.band_edges):
+            w.writerow([year, *(f"{e * 100:.1f}" for e in edges)])
+
     (out_dir / f"{name}-summary.json").write_text(json.dumps(result.summary(), indent=2) + "\n")
 
 

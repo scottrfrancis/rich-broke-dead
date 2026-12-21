@@ -65,8 +65,9 @@ rbd run examples/couple-monte-carlo.json --out-dir out
 rbd run examples/couple-from-a-table.json --out-dir out --survivor-spending 0.7
 ```
 
-Each run writes three files next to each other: `<name>.svg` (the chart), `<name>-wedges.csv`
-(every wedge for every year, the table behind the chart) and `<name>-summary.json`.
+Each run writes four files next to each other: `<name>.svg` (the chart), `<name>-wedges.csv`
+(every wedge for every year, the table behind the chart), `<name>-bands.csv` (the percentile at
+each balance band's edge, money alone) and `<name>-summary.json`.
 
 For a couple the chart stacks both dead, then widowed with money left, then broke (whoever is
 alive), then the balance bands for a couple still together. The top edge of the red is the
@@ -120,7 +121,19 @@ year,p10,p25,p50,p75,p90
 - Other columns, such as an average-assumptions line, are ignored.
 - The first row is the plan's first year. A `start_year` in the scenario must match it.
 
-[`examples/couple-percentiles.csv`](examples/couple-percentiles.csv) is a full example.
+[`examples/couple-percentiles.csv`](examples/couple-percentiles.csv) is a full example. Its
+2063 row, with a starting balance of $1.5M, reads like this:
+
+| | p10 | p25 | p50 | p75 | p90 |
+|---|---:|---:|---:|---:|---:|
+| 2063 | −$5,129 | $509,088 | $1,375,297 | $2,817,375 | $4,577,169 |
+
+$0 falls just above p10, at p10.1. The start, $1.5M, falls a little past p50, at p52.2. Twice the
+start, $3M, falls between p75 and p90, at p76.6. Five times the start, $7.5M, lies beyond p90, so
+the top segment is extended, and it passes p100 before reaching it. So in 2063 the money alone
+divides as broke p0–p10.1, below the start p10.1–p52.2, above it p52.2–p76.6 and above twice it
+p76.6–p100, and none is above five times it. `<name>-bands.csv` gives these edges for every year;
+an edge beyond the outermost cut is an extended line.
 Boldin's Monte Carlo explorer shows the 10th, 25th, 50th, 75th and 90th percentiles of
 projected savings for each year, which fill such a table.
 

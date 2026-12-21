@@ -94,17 +94,25 @@ def broke_curve(money) -> list[float]:
     return curve
 
 
-def band_shares_at(money, i: int, lift: float = 0.0, floor: float = 0.0) -> dict[str, float]:
-    """Share of paths in each balance band in year i.
+def band_edges(money, i: int, lift: float = 0.0, floor: float = 0.0) -> list[float]:
+    """Share of paths below zero, the start, twice it and five times it in year i.
 
-    `lift` raises every balance by that amount, as when a survivor spends less.
-    `floor` is the least share that is broke, for paths that ran out earlier.
+    Read as percentiles, these are the band edges: broke runs from p0 to the first,
+    below start from there to the second, and so on. `lift` raises every balance by
+    that amount, as when a survivor spends less. `floor` is the least share that is
+    broke, for paths that ran out earlier.
     """
     start = money.start
     edges = [money.below(i, t - lift) for t in (0.0, start, 2 * start, 5 * start)]
     edges[0] = max(edges[0], floor)
     for k in range(1, 4):
         edges[k] = max(edges[k], edges[k - 1])
+    return edges
+
+
+def band_shares_at(money, i: int, lift: float = 0.0, floor: float = 0.0) -> dict[str, float]:
+    """Share of paths in each balance band in year i (see band_edges for lift and floor)."""
+    edges = band_edges(money, i, lift, floor)
     return {"broke": edges[0], "below_start": edges[1] - edges[0],
             "above_start": edges[2] - edges[1], "above_2x": edges[3] - edges[2],
             "above_5x": 1.0 - edges[3]}
