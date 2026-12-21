@@ -1,11 +1,9 @@
-"""Running a portfolio through market paths, and stacking the result with mortality."""
+"""Running a portfolio through market paths."""
 
 import pytest
 
 from rbd.markets import Allocation, HistoricalCycles, Path, load_shiller
-from rbd.simulate import (
-    BANDS, balance_path, band_shares, success_rate, stack_with_mortality, yearly_draws,
-)
+from rbd.simulate import balance_path, success_rate, yearly_draws
 
 
 # --- one path ------------------------------------------------------------
@@ -47,16 +45,8 @@ def test_cash_flows_must_cover_the_plan():
 
 # --- many paths ----------------------------------------------------------
 
-def test_each_year_sorts_every_path_into_exactly_one_band():
-    start = 100.0
-    paths = [[-1.0], [50.0], [100.0], [250.0], [600.0]]
-    shares = band_shares(paths, start)
-    assert shares[0] == {"broke": 0.2, "below_start": 0.2, "above_start": 0.2,
-                         "above_2x": 0.2, "above_5x": 0.2}
 
 
-def test_bands_are_listed_from_broke_upwards():
-    assert BANDS == ("broke", "below_start", "above_start", "above_2x", "above_5x")
 
 
 def test_success_means_never_running_out():
@@ -64,22 +54,9 @@ def test_success_means_never_running_out():
     assert success_rate(paths) == 0.5
 
 
-# --- stacking with mortality ----------------------------------------------
-
-def test_the_dead_take_their_share_first_and_the_living_split_the_rest():
-    shares = [{"broke": 0.5, "below_start": 0.5, "above_start": 0.0,
-               "above_2x": 0.0, "above_5x": 0.0}]
-    wedges = stack_with_mortality(shares, all_dead=[0.2])
-    assert wedges[0]["dead"] == 0.2
-    assert wedges[0]["broke"] == pytest.approx(0.4)
-    assert wedges[0]["below_start"] == pytest.approx(0.4)
 
 
-def test_the_wedges_fill_the_whole_chart_every_year():
-    shares = [{"broke": 0.1, "below_start": 0.3, "above_start": 0.3,
-               "above_2x": 0.2, "above_5x": 0.1}] * 3
-    for year in stack_with_mortality(shares, all_dead=[0.0, 0.5, 0.9]):
-        assert sum(year.values()) == pytest.approx(1.0)
+
 
 
 # --- the oracle: engaging-data.com's default chart -------------------------
@@ -104,17 +81,3 @@ def test_the_engaging_data_default_reads_81_6_percent_on_our_data(real_data):
              for p in model.paths(years=50)]
     assert len(paths) == 103
     assert success_rate(paths) == pytest.approx(0.816, abs=0.005)
-
-
-# --- the chance of ever running out while someone is alive ---------------
-
-def test_running_out_counts_only_if_someone_is_alive_when_it_happens():
-    from rbd.simulate import ever_broke_while_alive
-    paths = [[1.0, -1.0, -1.0], [1.0, 1.0, -1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0]]
-    someone_alive = [0.9, 0.5, 0.2]
-    assert ever_broke_while_alive(paths, someone_alive) == pytest.approx((0.5 + 0.2) / 4)
-
-
-def test_a_plan_that_never_runs_out_is_never_broke_while_alive():
-    from rbd.simulate import ever_broke_while_alive
-    assert ever_broke_while_alive([[1.0, 2.0]], [1.0, 1.0]) == 0.0

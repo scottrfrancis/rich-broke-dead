@@ -34,7 +34,7 @@ def test_with_nothing_spent_nobody_goes_broke():
 def test_a_couple_is_dead_only_when_both_are():
     couple = run_scenario(base())
     alone = run_scenario(base(people=[{"label": "A", "sex": "male", "age": 66}]))
-    assert couple.wedges[-1]["dead"] < alone.wedges[-1]["dead"]
+    assert couple.wedges[-1]["both_dead"] < alone.wedges[-1]["dead"]
 
 
 def test_more_spending_means_more_broke():
@@ -85,7 +85,7 @@ def test_a_life_table_path_is_read_relative_to_the_scenario_file(tmp_path):
     path.write_text(json.dumps(base(years=3, mortality={"csv": "table.csv"})))
     assert main(["run", str(path), "--out-dir", str(tmp_path / "out")]) == 0
     rows = list(csv.DictReader(open(tmp_path / "out" / "relative-wedges.csv")))
-    assert float(rows[0]["dead"]) == pytest.approx(0.25, abs=1e-4)
+    assert float(rows[0]["both_dead"]) == pytest.approx(0.25, abs=1e-4)
 
 
 def test_a_plan_that_never_runs_out_says_so_in_the_chart(tmp_path):
@@ -95,3 +95,96 @@ def test_a_plan_that_never_runs_out_says_so_in_the_chart(tmp_path):
     svg = (tmp_path / "safe.svg").read_text()
     assert "no path runs out" in svg
     assert "peaks at" not in svg
+
+
+# --- a planner's percentile table ---------------------------------------------
+
+def write_table(tmp_path, rows):
+    path = tmp_path / "table.csv"
+    lines = ["year,p10,p25,p50,p75,p90"] + [",".join(str(v) for v in r) for r in rows]
+    path.write_text("\n".join(lines) + "\n")
+    return path
+
+
+TABLE_ROWS = [(2030, 800, 900, 1000, 1100, 1200), (2031, 300, 700, 1000, 1300, 1600),
+              (2032, -200, 400, 1000, 1500, 2000)]
+
+
+def table_scenario(path, **overrides):
+    scenario = {"title": "From a planner", "people": base()["people"],
+                "money": {"table": str(path), "success_rate": 0.83, "paths": 1000}}
+    scenario.update(overrides)
+    return scenario
+
+
+def test_a_table_scenario_takes_its_years_and_money_from_the_table(tmp_path):
+    result = run_scenario(table_scenario(write_table(tmp_path, TABLE_ROWS)))
+    assert result.years == [2030, 2031, 2032]
+    assert result.success_rate == 0.83
+    assert result.n_paths == 1000
+    assert result.wedges[2]["broke"] > 0
+    assert list(result.wedges[0])[:3] == ["both_dead", "widowed", "broke"]
+
+
+def test_a_table_and_a_start_year_must_agree(tmp_path):
+    with pytest.raises(ValueError, match="start_year"):
+        run_scenario(table_scenario(write_table(tmp_path, TABLE_ROWS), start_year=2031))
+
+
+def test_a_lower_survivor_spend_moves_widowed_households_out_of_broke():
+    plain = run_scenario(base(spending=70_000))
+    helped = run_scenario(base(spending=70_000, survivor={"spending_factor": 0.5}))
+    assert helped.wedges[-1]["broke"] < plain.wedges[-1]["broke"]
+    assert helped.wedges[-1]["both_dead"] == plain.wedges[-1]["both_dead"]
+
+
+def test_a_survivor_setting_without_any_spending_to_cut_is_refused(tmp_path):
+    with pytest.raises(ValueError, match="spending"):
+        run_scenario(table_scenario(write_table(tmp_path, TABLE_ROWS),
+                                    survivor={"spending_factor": 0.7}))
+
+
+def test_the_summary_gives_the_years_and_ages_broke_or_a_death_passes_each_threshold():
+    result = run_scenario(base(spending=70_000))
+    summary = result.summary()
+    passes = summary["broke_or_dead_thresholds"]
+    assert list(passes) == ["25%", "50%", "75%"]
+    for label, hit in passes.items():
+        if hit is None:
+            continue
+        i = result.years.index(hit["year"])
+        assert result.broke_or_dead[i] >= int(label[:-1]) / 100
+        assert hit["ages"] == result.age_labels[i]
+        if i:
+            assert result.broke_or_dead[i - 1] < int(label[:-1]) / 100
+
+
+def test_the_summary_says_whether_running_out_ever_outpaces_a_death():
+    summary = run_scenario(base(spending=70_000)).summary()
+    assert set(summary["death_vs_broke"]) == {"broke_leads_in", "death_leads_from"}
+
+
+def test_the_command_line_can_override_the_survivor_spend(tmp_path):
+    path = tmp_path / "couple.json"
+    path.write_text(json.dumps(base(years=5, spending=70_000,
+                                    survivor={"spending_factor": 0.9})))
+    assert main(["run", str(path), "--out-dir", str(tmp_path), "--survivor-spending", "0.6"]) == 0
+    summary = json.loads((tmp_path / "couple-summary.json").read_text())
+    assert summary["survivor"]["spending_factor"] == 0.6
+
+
+def test_the_command_line_takes_its_own_thresholds(tmp_path):
+    path = tmp_path / "couple.json"
+    path.write_text(json.dumps(base(years=5)))
+    assert main(["run", str(path), "--out-dir", str(tmp_path), "--thresholds", "0.1,0.9"]) == 0
+    summary = json.loads((tmp_path / "couple-summary.json").read_text())
+    assert list(summary["broke_or_dead_thresholds"]) == ["10%", "90%"]
+
+
+def test_the_wedge_table_carries_broke_or_dead_for_each_year(tmp_path):
+    path = tmp_path / "couple.json"
+    path.write_text(json.dumps(base(years=5)))
+    main(["run", str(path), "--out-dir", str(tmp_path)])
+    rows = list(csv.DictReader(open(tmp_path / "couple-wedges.csv")))
+    assert {"both_dead", "widowed", "broke", "broke_or_dead", "money_run_out",
+            "anyone_dead"} <= set(rows[0])
