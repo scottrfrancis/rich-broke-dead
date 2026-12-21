@@ -1,0 +1,12 @@
+{
+  "title": "An invented couple, from a planner's percentile table",
+  "people": [
+    {"label": "Alex", "sex": "male", "age": 67},
+    {"label": "Sam", "sex": "female", "age": 64}
+  ],
+  "start_balance": 1500000,
+  "money": {"table": "couple-percentiles.csv", "paths": 5000, "success_rate": 0.879},
+  "survivor": {"spending_factor": 0.7, "spending": 81818, "income_lost": 12000, "growth": 0.04},
+  "mortality": {"table": "ssa-period"},
+  "note": "Invented figures. Money: 10/25/50/75/90th percentiles by year. A survivor spends 70% and loses $12k a year of income."
+}

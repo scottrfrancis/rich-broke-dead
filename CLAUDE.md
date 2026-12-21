@@ -26,7 +26,10 @@ couple. The repository is public on GitHub, so everything in it is written as pu
 |---|---|
 | `src/rbd/mortality.py` | Life tables, survival curves, a couple's chance that both have died |
 | `src/rbd/markets.py` | Shiller history and the return models |
-| `src/rbd/simulate.py` | Balance paths, balance bands, the stack with mortality, success measures |
+| `src/rbd/simulate.py` | Balance paths and the success rate |
+| `src/rbd/money.py` | Where the money stands each year, from paths or a percentile table (a Strategy) |
+| `src/rbd/household.py` | Who is alive: one person, or a couple's four states |
+| `src/rbd/stack.py` | Money and lifetimes together: the wedges, the survivor correction, the measures |
 | `src/rbd/planner.py` | Planner savings paths, the tenth-percentile crossing, volatility calibration |
 | `src/rbd/scenario.py`, `cli.py` | Scenario file in; chart, table and summary out |
 | `src/rbd/chart.py` | The SVG |
