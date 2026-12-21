@@ -90,7 +90,7 @@ chance of "broke, or either partner dead", and a dot marks where it passes each 
 | `spending`, `tax_rate` | A fixed real spend, grossed up by an average tax rate |
 | `cash_flows` | Optional extra amount per year: positive is spent, negative is income |
 | `savings_path` | In place of the three above: `{"balances": [...], "real_return": r}`, a planner's end-of-year balances at its average return. The first is the starting balance |
-| `money` | In place of all the money keys: `{"table": "percentiles.csv", "success_rate", "paths"}`, a planner's Monte Carlo. The CSV has a `year` column and one column per percentile, named `p10`, `p25`, `p50` and so on. The years come from the table; `start_balance` sets the bands, and defaults to the first year's median. Give the planner's own success rate where it reports one |
+| `money` | In place of all the money keys: `{"table": "percentiles.csv", "success_rate", "paths"}`, a planner's Monte Carlo in the [percentile table](#a-planners-percentile-table) format. The years come from the table; `start_balance` sets the bands, and defaults to the first year's median. Give the planner's own success rate and path count where it reports them |
 | `survivor` | Optional: `{"spending_factor", "spending", "income_lost", "growth"}`. From the year after a first death the survivor spends `spending_factor` of `spending` (one amount, or one per year; defaults to the scenario's spending), less `income_lost` a year, such as the smaller Social Security benefit. The difference grows at `growth` |
 | `thresholds` | Shares at which "broke or dead" is reported and marked. Default `[0.25, 0.5, 0.75]` |
 | `allocation`, `fees` | `{"stocks", "bonds", "cash"}` weights adding to 1, rebalanced yearly; fees as a fraction |
@@ -99,6 +99,30 @@ chance of "broke, or either partner dead", and a dot marks where it passes each 
 
 All money is in real terms, today's dollars. A relative `csv` path is read from the scenario
 file's folder.
+
+### A planner's percentile table
+
+One row per year, in order and without a gap, with a `year` column and one column per
+percentile:
+
+```csv
+year,p10,p25,p50,p75,p90
+2030,1327653,1405576,1497922,1600696,1695385
+2031,1253110,1367584,1498506,1648308,1797690
+```
+
+- Name each column `p` and a whole-number percentile: `p5`, `p10`, `p50`, `p95`. Two or more
+  are needed; more, and especially lower ones, place the broke share more closely.
+- Each value is savings at the end of that year, in today's dollars.
+- Keep negative values where the planner gives them. A planner that lets savings fall below zero
+  as debt builds shows how far under each percentile is, and the broke share is read between
+  them. A planner that stops at zero only shows that at least that share has run out.
+- Other columns, such as an average-assumptions line, are ignored.
+- The first row is the plan's first year. A `start_year` in the scenario must match it.
+
+[`examples/couple-percentiles.csv`](examples/couple-percentiles.csv) is a full example.
+Boldin's Monte Carlo explorer shows the 10th, 25th, 50th, 75th and 90th percentiles of
+projected savings for each year, which fill such a table.
 
 ## How it works
 
